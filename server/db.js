@@ -5,8 +5,11 @@ const path = require('path');
 const fs = require('fs');
 
 const ROOT = path.join(__dirname, '..');
-const DATA_DIR = path.join(ROOT, 'data');
-const UPLOADS_DIR = path.join(ROOT, 'uploads');
+// Пути можно задать через окружение (DATA_DIR, UPLOADS_DIR) — требуется для платформ
+// с эфемерной файловой системой (Railway, Fly.io), где постоянный диск
+// монтируется отдельным Volume.
+const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
+const UPLOADS_DIR = process.env.UPLOADS_DIR || path.join(ROOT, 'uploads');
 const OUTBOX_DIR = path.join(DATA_DIR, 'outbox');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 

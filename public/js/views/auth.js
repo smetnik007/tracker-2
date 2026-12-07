@@ -5,7 +5,7 @@
 
 import { api } from '../api.js';
 import { el, toast, field, emptyState, spinner } from '../ui.js';
-import { state, navigate } from '../app.js';
+import { state, navigate, markSetupCompleted } from '../app.js';
 
 function authShell(title, subtitle, children) {
   return el('div', { class: 'auth-wrap' },
@@ -144,6 +144,7 @@ export async function setupPage() {
           }
         });
         state.user = data.user;
+        markSetupCompleted();
         toast('Аккаунт коуча создан. Добро пожаловать!', 'success');
         navigate('#/dashboard');
       } catch (err2) {

@@ -346,6 +346,27 @@ function errorNode(message, retry) {
 
 let renderSeq = 0;
 
+// Требуется ли первичная настройка (в системе ещё нет коуча). Значение кэшируется:
+// проверяем один раз за сессию вкладки.
+let setupRequiredCache = null;
+
+async function setupRequired() {
+  if (setupRequiredCache === null) {
+    try {
+      const s = await api('/auth/setup');
+      setupRequiredCache = Boolean(s.needed);
+    } catch (e) {
+      setupRequiredCache = false; // сервер не ответил — не блокируем обычный вход
+    }
+  }
+  return setupRequiredCache;
+}
+
+/** Вызывается после успешного создания первого коуча. */
+export function markSetupCompleted() {
+  setupRequiredCache = false;
+}
+
 async function render() {
   const seq = ++renderSeq;
   runCleanups();
@@ -377,6 +398,12 @@ async function render() {
 
   if (state.user && CLIENT_ONLY.includes(routeName) && isCoach()) {
     location.hash = '#/dashboard';
+    return;
+  }
+
+  // Коуча ещё нет — вместо формы входа показываем первичную настройку
+  if (!state.user && routeName === 'login' && await setupRequired()) {
+    location.hash = '#/setup';
     return;
   }
 
@@ -470,16 +497,8 @@ async function boot() {
       state.user = null;
     }
   }
-  // Первичная настройка: пока нет ни одного коуча — экран создания вместо входа
-  if (!state.user && (route.name === 'login' || !route.name)) {
-    try {
-      const s = await api('/auth/setup');
-      if (s.needed) {
-        location.hash = '#/setup';
-        return; // hashchange вызовет render
-      }
-    } catch (e) { /* сервер недоступен — показываем вход */ }
-  }
+  // Первичная настройка обрабатывается в render(): он видит и маршрут по умолчанию,
+  // и редирект с защищённых маршрутов на #/login.
   await render();
 }
 
