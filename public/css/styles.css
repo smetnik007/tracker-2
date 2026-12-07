@@ -756,6 +756,15 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .auth-sub { color: var(--text-soft); font-size: 14px; margin-bottom: 18px; }
 .auth-links { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 4px; flex-wrap: wrap; }
 .auth-note { background: var(--indigo-soft); border: 1px solid #c7d2fe; color: #3730a3; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-top: 16px; }
+
+/* Демо-режим (DEMO_MODE=1): подсказки доступов и кнопка заполнения */
+.demo-hint { background: var(--teal-soft); border: 1px solid #b8e6e1; color: #115e59; border-radius: 10px; padding: 12px; margin-top: 16px; }
+.demo-hint-title { font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+.demo-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-chip { background: #fff; border: 1px solid #b8e6e1; color: var(--teal); border-radius: 999px; padding: 6px 11px; font-size: 12.5px; cursor: pointer; transition: background .15s, color .15s; }
+.demo-chip:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
+.demo-hint-note { font-size: 12px; opacity: .8; margin-top: 8px; }
+.demo-seed-row { display: flex; justify-content: center; }
 .auth-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #14532d; border-radius: 10px; padding: 14px; font-size: 14.5px; }
 
 /* ---------- Chat ---------- */

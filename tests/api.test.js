@@ -631,3 +631,18 @@ test('16. Смена пароля и восстановление доступа
   assert.equal(r.status, 200);
   coachCookie = cookieOf(r.setCookie);
 });
+
+test('17. Демо-режим выключен по умолчанию — приватный экземпляр закрыт', async () => {
+  let r = await api('/api/demo/info');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.enabled, false);
+  assert.deepEqual(r.data.accounts, []);
+
+  // без DEMO_MODE автозаполнение недоступно даже для коуча
+  r = await api('/api/demo/seed', { method: 'POST', cookie: coachCookie });
+  assert.equal(r.status, 404);
+  assert.match(r.data.error, /Демо-режим отключён/);
+
+  r = await api('/api/demo/seed', { method: 'POST' });
+  assert.equal(r.status, 401);
+});

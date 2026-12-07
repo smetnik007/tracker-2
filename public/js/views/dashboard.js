@@ -10,6 +10,7 @@ import {
 import { state, isCoach, rerender, navigate, markNotificationsRead } from '../app.js';
 import { habitCard, sortHabits, proposeHabitModal, proposalList, approveHabit } from './habits.js';
 import { clientCard } from './clients.js';
+import { demoSeedButton } from './demo.js';
 
 /* ============================== Клиент ============================== */
 
@@ -274,7 +275,16 @@ export async function coachDashboardPage() {
   ));
 
   if (!clients.length) {
-    page.appendChild(emptyState('Клиентов пока нет', 'Добавьте клиента в разделе «Мои клиенты» — он получит приглашение по email.'));
+    const emptyBlock = el('div', {},
+      emptyState('Клиентов пока нет',
+        'Добавьте клиента в разделе «Мои клиенты» — он получит приглашение по email.'));
+    const seedBtn = demoSeedButton({ onDone: onChanged });
+    if (seedBtn) {
+      emptyBlock.appendChild(el('div', {
+        class: 'demo-seed-row', style: { textAlign: 'center', marginTop: '12px' }
+      }, seedBtn));
+    }
+    page.appendChild(emptyBlock);
   } else {
     const grid = el('div', { class: 'grid grid-3' });
     for (const client of clients.slice(0, 9)) grid.appendChild(clientCard(client));

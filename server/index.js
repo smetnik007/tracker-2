@@ -40,6 +40,7 @@ app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/achievements', require('./routes/achievements'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/files', require('./routes/files'));
+app.use('/api/demo', require('./routes/demo'));
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 
@@ -70,5 +71,15 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`«Трекер привычек» запущен: http://localhost:${PORT}`);
+  // Демо-режим (DEMO_MODE=1): пустая база сразу заполняется витринными данными.
+  const demo = require('./lib/demoData');
+  if (demo.demoEnabled()) {
+    try {
+      const seeded = demo.autobootIfEmpty();
+      if (seeded.seeded) console.log('[demo] база заполнена демо-данными');
+    } catch (e) {
+      console.error('[demo] не удалось заполнить базу:', e);
+    }
+  }
   scheduler.start();
 });

@@ -12,6 +12,7 @@ import { state, isCoach, rerender, navigate } from '../app.js';
 import { habitCard, sortHabits, proposeHabitModal, checkpointsBlock } from './habits.js';
 import { statsPanel } from './stats.js';
 import { calendarBlock } from './calendar.js';
+import { demoSeedButton } from './demo.js';
 
 const ACTIVITY_ICON = { high: '●', normal: '●', low: '●' };
 
@@ -90,10 +91,17 @@ export async function clientsPage() {
       const clients = data.clients || [];
       listWrap.innerHTML = '';
       if (!clients.length) {
-        listWrap.appendChild(emptyState(
+        const emptyBlock = el('div', {}, emptyState(
           query ? 'Клиенты не найдены' : 'Клиентов пока нет',
           query ? 'Попробуйте изменить запрос.' : 'Нажмите «Добавить клиента», чтобы отправить приглашение по email.'
         ));
+        const seedBtn = !query ? demoSeedButton({ onDone: () => loadList(query) }) : null;
+        if (seedBtn) {
+          emptyBlock.appendChild(el('div', {
+            class: 'demo-seed-row', style: { textAlign: 'center', marginTop: '12px' }
+          }, seedBtn));
+        }
+        listWrap.appendChild(emptyBlock);
         return;
       }
       const grid = el('div', { class: 'grid grid-3' });

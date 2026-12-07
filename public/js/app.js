@@ -22,7 +22,8 @@ import * as settings from './views/settings.js';
 
 export const state = {
   user: null,
-  unread: 0
+  unread: 0,
+  demo: null // {enabled, accounts} — сведения о демо-режиме сервера
 };
 
 export function role() {
@@ -484,6 +485,12 @@ setUnauthorizedHandler(() => {
 window.addEventListener('hashchange', () => { render(); });
 
 async function boot() {
+  // Демо-режим (витрина): один запрос на сессию, ошибки не блокируют вход.
+  try {
+    state.demo = await api('/demo/info');
+  } catch (e) {
+    state.demo = { enabled: false, accounts: [] };
+  }
   if (!location.hash || location.hash === '#' || location.hash === '#/') {
     location.hash = '#/dashboard';
   }

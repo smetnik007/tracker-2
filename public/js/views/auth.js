@@ -6,6 +6,7 @@
 import { api } from '../api.js';
 import { el, toast, field, emptyState, spinner } from '../ui.js';
 import { state, navigate, markSetupCompleted } from '../app.js';
+import { demoAccountsHint } from './demo.js';
 
 function authShell(title, subtitle, children) {
   return el('div', { class: 'auth-wrap' },
@@ -79,7 +80,14 @@ export function loginPage() {
     el('div', { class: 'auth-note', text: 'Ещё нет аккаунта? Попросите коуча отправить приглашение на ваш email — ссылка из письма позволит установить пароль.' })
   );
 
-  return authShell('Вход', 'Войдите в свой кабинет по email и паролю', form);
+  const hint = demoAccountsHint((demoEmail, demoPassword) => {
+    email.input.value = demoEmail;
+    password.input.value = demoPassword;
+    submit.focus();
+  });
+
+  return authShell('Вход', 'Войдите в свой кабинет по email и паролю',
+    hint ? [form, hint] : form);
 }
 
 /* ============================== Первичная настройка коуча ============================== */
