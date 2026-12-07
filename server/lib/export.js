@@ -1,13 +1,27 @@
 'use strict';
 // Экспорт статистики в PDF и Excel (ТЗ, п.13.4).
-// Для кириллицы в PDF встраивается системный TTF-шрифт (поиск по кандидатам).
+// PDF использует встраиваемый TTF с кириллицей: закладывается DejaVu Sans из
+// зависимости `dejavu-fonts-ttf`, поэтому отчёт не зависит от шрифтов ОС.
 const fs = require('fs');
 const path = require('path');
 const PDFDocument = require('pdfkit');
 const ExcelJS = require('exceljs');
 
+// Для кириллицы в PDF нужен встраиваемый TTF. Основной вариант — шрифт DejaVu Sans,
+// который ставится вместе с зависимостью `dejavu-fonts-ttf`: так отчёт работает на
+// любом хостинге (в лёгких образах Docker/systemd шрифтов обычно нет). Системные
+// пути остались как запас, PDF_FONT_PATH — как переопределение.
+function bundledFont() {
+  try {
+    return require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf');
+  } catch (e) {
+    return null; // пакет не установлен — идем дальше по системным путям
+  }
+}
+
 const FONT_CANDIDATES = [
   process.env.PDF_FONT_PATH,
+  bundledFont(),
   'C:\\Windows\\Fonts\\arial.ttf',
   'C:\\Windows\\Fonts\\calibri.ttf',
   'C:\\Windows\\Fonts\\times.ttf',
@@ -40,7 +54,7 @@ function attachmentHeaders(res, ext, clientName) {
 function sendPdf(report, res) {
   const font = findFont();
   if (!font) {
-    res.status(500).json({ error: 'На сервере не найден шрифт для PDF. Укажите PDF_FONT_PATH.' });
+    res.status(500).json({ error: 'Для PDF не найден TTF-шрифт с кириллицей. Установите зависимости (dejavu-fonts-ttf) или укажите PDF_FONT_PATH.' });
     return false;
   }
   attachmentHeaders(res, 'pdf', report.clientName);

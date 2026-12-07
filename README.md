@@ -72,7 +72,8 @@ npm test           # 37 тестов: 10 правил серий/процент�
 - **Backend:** Node.js (≥22.5), Express 4, встроенный `node:sqlite` (без нативных сборок)
 - **Frontend:** чистый JavaScript (ES-модули), HTML, CSS — без сборщиков и CDN
 - **Файлы:** фото и вложения хранятся локально в `uploads/`
-- **PDF/Excel:** pdfkit (встроенный системный шрифт для кириллицы), exceljs
+- **PDF/Excel:** pdfkit + DejaVu Sans (шрифт с кириллицей лежит в зависимостях, а
+  не в ОС — отчёт работает и в лёгких контейнерах), exceljs
 
 ## Структура проекта
 
@@ -105,7 +106,7 @@ uploads/          — фото отметок и вложения чата — �
 | `DATA_DIR` | `data` | каталог данных: база, `outbox` (письма), `backups` |
 | `UPLOADS_DIR` | `uploads` | каталог загруженных файлов: фото отметок и вложения чата |
 | `DB_PATH` | `<DATA_DIR>/tracker.db` | явный путь к файлу базы данных |
-| `PDF_FONT_PATH` | автоподбор | TTF-шрифт для отчётов PDF |
+| `PDF_FONT_PATH` | DejaVu Sans из `dejavu-fonts-ttf` | свой TTF-шрифт для отчётов PDF (обычно не нужен) |
 | `SECURE_COOKIES` | — | `1` → флаг `Secure` у cookie (при HTTPS) |
 | `MAIL_TRANSPORT` | `file` | транспорт email (SMTP подключается в `server/lib/email.js`) |
 | `DEMO_MODE` | — | `1` → демо-режим: автозаполнение пустой базы, подсказки доступов, кнопка «Заполнить демо-данными» |
