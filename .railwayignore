@@ -1,0 +1,12 @@
+# Файлы, которые не попадают в архив при `railway up`.
+# .gitignore учитывается CLI и так, здесь список явно — ради локальных данных.
+
+node_modules/
+data/
+uploads/
+info/
+tests/
+.git/
+*.log
+.env
+.env.*
