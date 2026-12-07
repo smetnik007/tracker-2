@@ -1,0 +1,7 @@
+{
+  "name": "tracker-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Фронтенд «Трекер привычек для коуч-практики» (ES-модули, без сборки)",
+  "type": "module"
+}

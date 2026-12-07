@@ -1,0 +1,8 @@
+# В репозитории храним переводы строк LF; рабочая копия на Windows не переписывается.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.webp binary
+*.docx binary
+*.db binary
