@@ -133,6 +133,39 @@ function ensureUser({ email, name, role, coachId = null }, ts) {
 
 /* ============================== Привычки и отметки ============================== */
 
+/**
+ * Пересчёт серии и выдача достижений по привычке. Общая функция для первичного
+ * заполнения и для ежедневной поддержки витрины, поэтому демо не «протухает».
+ */
+function syncStreaksAndAchievements(habit, today, ts) {
+  const rows = db.prepare('SELECT date, status FROM marks WHERE habit_id = ?').all(habit.id);
+  const { current, max } = calcStreaks(habit.start_date, marksToMap(rows), today);
+  if (max > habit.max_streak) {
+    db.prepare('UPDATE habits SET max_streak = ? WHERE id = ?').run(max, habit.id);
+    habit.max_streak = max;
+  }
+  for (const milestone of [7, 14, 30, 100]) {
+    if (max < milestone) continue;
+    const r = db.prepare(`INSERT OR IGNORE INTO achievements (user_id, habit_id, type, created_at)
+                          VALUES (?,?,?,?)`).run(habit.client_id, habit.id, String(milestone), ts);
+    if (Number(r.changes) > 0) {
+      notify(habit.client_id, 'achievement', `Достижение: серия ${milestone} дней!`,
+        { body: `Привычка «${habit.name}» — ${milestone} дней подряд`, link: '#/achievements' });
+    }
+  }
+  return { current, max };
+}
+
+/** Отметка в стиле демо-набора; повторный вызов за тот же день ничего не меняет. */
+function insertDemoMark(habit, clientId, date, markStatus, spec, ts) {
+  const factValue = markStatus === 'none' ? null : spec.facts[markStatus];
+  const r = db.prepare(`INSERT OR IGNORE INTO marks (habit_id, client_id, date, status, plan_value,
+      fact_value, comment, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`)
+    .run(habit.id, clientId, date, markStatus, habit.goal_value, factValue,
+      markStatus === 'partial' ? (spec.partialComment || 'Не совсем получилось') : null, ts, ts);
+  return Number(r.changes) > 0;
+}
+
 function seedHabit(coachId, clientId, spec, today, ts, extras = {}) {
   const start = addDays(today, -spec.historyDays);
   const end = addDays(start, spec.duration - 1);
@@ -178,19 +211,8 @@ function seedHabit(coachId, clientId, spec, today, ts, extras = {}) {
   });
 
   // серии и достижения
-  const rows = db.prepare('SELECT date, status FROM marks WHERE habit_id = ?').all(habitId);
-  const map = marksToMap(rows);
-  const { current, max } = calcStreaks(start, map, today);
-  db.prepare('UPDATE habits SET max_streak = ? WHERE id = ?').run(max, habitId);
-  for (const milestone of [7, 14, 30, 100]) {
-    if (max < milestone) continue;
-    const r = db.prepare(`INSERT OR IGNORE INTO achievements (user_id, habit_id, type, created_at)
-                          VALUES (?,?,?,?)`).run(clientId, habitId, String(milestone), ts);
-    if (Number(r.changes) > 0) {
-      notify(clientId, 'achievement', `Достижение: серия ${milestone} дней!`,
-        { body: `Привычка «${spec.name}» — ${milestone} дней подряд`, link: '#/achievements' });
-    }
-  }
+  const habit = db.prepare('SELECT * FROM habits WHERE id = ?').get(habitId);
+  const { current, max } = syncStreaksAndAchievements(habit, today, ts);
 
   return { habitId, current, max };
 }
@@ -201,6 +223,8 @@ const DEMO_CLIENTS = [
   {
     email: DEMO_EMAILS.activeClient,
     name: 'Иван Клиент',
+    // отметки за новые дни подставляет ежедневная поддержка витрины (upkeepDaily)
+    dailyMarks: true,
     habits: [
       {
         name: 'Чтение 20 страниц',
@@ -407,12 +431,66 @@ function autobootIfEmpty() {
   return { seeded: result.created, coach: DEMO_EMAILS.coach, accounts: demoAccounts() };
 }
 
+/**
+ * Ежедневная поддержка витрины: «активный» демо-клиент продолжает отмечать дни,
+ * поэтому через неделю-месяц после деплоя панель не превращается в «все всё
+ * бросили». Отметки за пропущенные дни догоняются (актуально для платформ,
+ * где контейнер засыпает без трафика). Идемпотентно: за один день задача
+ * выполняется один раз, повторные вызовы ничего не добавляют, а «пустой сегодня»
+ * у привычки-витрины остаётся пустым — что показать на демонстрации.
+ */
+let lastUpkeepDay = null;
+
+function upkeepDaily(opts = {}) {
+  if (!demoEnabled()) return { skipped: 'DEMO_MODE выключен' };
+  const today = opts.today || todayMoscow();
+  if (!opts.today && lastUpkeepDay === today) return { skipped: 'уже выполнено сегодня', today };
+  lastUpkeepDay = today;
+
+  const ts = nowIso();
+  let added = 0;
+
+  for (const spec of DEMO_CLIENTS) {
+    if (!spec.dailyMarks) continue;
+    const client = db.prepare(
+      `SELECT * FROM users WHERE email = ? AND role = 'client' AND status = 'active'`).get(spec.email);
+    if (!client) continue;
+
+    for (const habitSpec of spec.habits) {
+      const habit = db.prepare(
+        `SELECT * FROM habits WHERE client_id = ? AND name = ? AND status = 'active'`)
+        .get(client.id, habitSpec.name);
+      if (!habit) continue; // период закончился — на витрине это сценарий «Ожидает решения»
+
+      // Догоняем пропущенные дни: важно, когда контейнер «спал» несколько дней
+      // (Railway останавливает сервис без трафика) — иначе в истории образуются дыры.
+      const last = db.prepare('SELECT MAX(date) AS d FROM marks WHERE habit_id = ?').get(habit.id).d;
+      const from = last ? addDays(last, 1) : habit.start_date;
+      // «Пустой сегодня» сохраняется только у привычки-витрины: вчерашние дни закрываем,
+      // сегодняшний оставляем свободным — есть что отметить прямо во время показа.
+      const target = habitSpec.todayWithoutMark ? addDays(today, -1) : today;
+
+      for (let d = from; d <= target && d <= habit.end_date; d = addDays(d, 1)) {
+        if (d < habit.start_date) continue;
+        if (insertDemoMark(habit, client.id, d, 'done', habitSpec, ts)) added++;
+      }
+
+      syncStreaksAndAchievements(habit, today, ts);
+    }
+  }
+
+  if (added) logEvent('demo_upkeep', { detail: `отметок добавлено: ${added}` });
+  return { today, added };
+}
+
 module.exports = {
   demoEnabled,
   seedDemoForCoach,
   ensureDemoCoach,
   demoAccounts,
   autobootIfEmpty,
+  upkeepDaily,
+  todayMoscow,
   DEMO_PASSWORD,
   DEMO_EMAILS
 };

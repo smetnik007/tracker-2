@@ -7,6 +7,7 @@ const path = require('path');
 const { db, logEvent, BACKUP_DIR, DB_FILE } = require('../db');
 const { todayIn, hourIn, diffDays, addDays, nowIso } = require('./util');
 const { notify } = require('./notify');
+const demoData = require('./demoData');
 
 const TICK_MS = 60 * 1000;
 const DATA_RETENTION_DAYS = 30;   // хранение данных после удаления аккаунта (п.17.3)
@@ -140,6 +141,7 @@ function tick() {
     checkCheckpoints();
     purgeDeleted();
     backupIfNeeded();
+    demoData.upkeepDaily(); // работает только при DEMO_MODE=1
   } catch (e) {
     console.error('[scheduler] ошибка:', e);
   }
